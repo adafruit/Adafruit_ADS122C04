@@ -1,0 +1,13 @@
+# Datasheet files
+*.pdf
+*.txt
+
+# Claude Code configuration
+.claude/
+
+# Output files
+output.txt
+
+# OS generated files
+.DS_Store
+Thumbs.db
