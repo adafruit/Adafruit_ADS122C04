@@ -32,6 +32,14 @@
 #define ADS122C04_REG_CONFIG2 0x02
 #define ADS122C04_REG_CONFIG3 0x03
 
+/*! Command bytes */
+#define ADS122C04_CMD_RESET 0x06
+#define ADS122C04_CMD_POWERDOWN 0x02
+#define ADS122C04_CMD_STARTSYNC 0x08
+#define ADS122C04_CMD_RDATA 0x10
+#define ADS122C04_CMD_RREG 0x20
+#define ADS122C04_CMD_WREG 0x40
+
 /*!
  * @brief Main ADS122C04 class
  */
@@ -50,7 +58,15 @@ class Adafruit_ADS122C04 {
   bool begin(uint8_t i2c_address = ADS122C04_DEFAULT_ADDR,
              TwoWire* wire = &Wire);
 
+  bool reset();
+  bool powerdown();
+  bool startSync();
+  uint32_t readData();
+  bool readRegister(uint8_t regaddr, uint8_t* value);
+  bool writeRegister(uint8_t regaddr, uint8_t value);
+
  private:
+  bool writeCommand(uint8_t cmd);
   Adafruit_I2CDevice* i2c_dev; /*!< I2C device */
 };
 
