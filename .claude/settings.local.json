@@ -4,7 +4,12 @@
       "WebFetch(domain:raw.githubusercontent.com)",
       "WebFetch(domain:raw.githubusercontent.com)",
       "WebFetch(domain:raw.githubusercontent.com)",
-      "WebFetch(domain:raw.githubusercontent.com)"
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(arduino-cli compile:*)",
+      "Bash(arduino-cli lib examples:*)",
+      "Bash(arduino-cli upload:*)",
+      "Bash(python3:*)",
+      "Bash(clang-format:*)"
     ],
     "deny": [],
     "ask": []

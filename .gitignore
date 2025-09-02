@@ -5,6 +5,9 @@
 # Claude Code configuration
 .claude/
 
+# Development notes
+CLAUDE_DEVELOPMENT_NOTES.md
+
 # Output files
 output.txt
 

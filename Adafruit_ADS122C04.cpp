@@ -33,6 +33,7 @@
  */
 Adafruit_ADS122C04::Adafruit_ADS122C04() {
   i2c_dev = nullptr;
+  generic_dev = nullptr;
 }
 
 /*!
@@ -41,6 +42,9 @@ Adafruit_ADS122C04::Adafruit_ADS122C04() {
 Adafruit_ADS122C04::~Adafruit_ADS122C04() {
   if (i2c_dev) {
     delete i2c_dev;
+  }
+  if (generic_dev) {
+    delete generic_dev;
   }
 }
 
@@ -60,6 +64,13 @@ bool Adafruit_ADS122C04::begin(uint8_t i2c_address, TwoWire* wire) {
   if (!i2c_dev->begin()) {
     return false;
   }
+
+  if (generic_dev) {
+    delete generic_dev;
+  }
+  generic_dev = new Adafruit_GenericDevice(this, generic_read, generic_write,
+                                           generic_readreg, generic_writereg);
+  generic_dev->begin();
 
   return reset();
 }
@@ -135,6 +146,373 @@ bool Adafruit_ADS122C04::writeRegister(uint8_t regaddr, uint8_t value) {
   buffer[1] = value;
 
   return i2c_dev->write(buffer, 2);
+}
+
+/*!
+ * @brief Write a command byte to the device
+ * @param cmd Command byte to send
+ * @return true if command sent successfully, false otherwise
+ */
+/*!
+ * @brief Get a GenericDevice instance for BusIO register access
+ * @return Pointer to GenericDevice instance
+ */
+Adafruit_GenericDevice* Adafruit_ADS122C04::getGenericDevice() {
+  if (!generic_dev) {
+    generic_dev = new Adafruit_GenericDevice(this, generic_read, generic_write,
+                                             generic_readreg, generic_writereg);
+    generic_dev->begin();
+  }
+  return generic_dev;
+}
+
+/*!
+ * @brief Enable or disable temperature sensor mode
+ * @param enable true to enable temperature sensor, false to disable
+ * @return true if successful
+ */
+bool Adafruit_ADS122C04::enableTempSensor(bool enable) {
+  Adafruit_BusIO_Register config1(generic_dev, ADS122C04_REG_CONFIG1);
+  Adafruit_BusIO_RegisterBits ts_bit(&config1, 1, 0);
+  return ts_bit.write(enable ? 1 : 0);
+}
+
+/*!
+ * @brief Check if temperature sensor is enabled
+ * @return true if temperature sensor is enabled
+ */
+bool Adafruit_ADS122C04::isTempSensorEnabled() {
+  Adafruit_BusIO_Register config1(generic_dev, ADS122C04_REG_CONFIG1);
+  Adafruit_BusIO_RegisterBits ts_bit(&config1, 1, 0);
+  return ts_bit.read();
+}
+
+/*!
+ * @brief Set voltage reference source
+ * @param vref Voltage reference selection
+ * @return true if successful
+ */
+bool Adafruit_ADS122C04::setVoltageReference(ads122c04_vref_t vref) {
+  Adafruit_BusIO_Register config1(generic_dev, ADS122C04_REG_CONFIG1);
+  Adafruit_BusIO_RegisterBits vref_bits(&config1, 2, 1);
+  return vref_bits.write((uint8_t)vref);
+}
+
+/*!
+ * @brief Get voltage reference source
+ * @return Current voltage reference selection
+ */
+ads122c04_vref_t Adafruit_ADS122C04::getVoltageReference() {
+  Adafruit_BusIO_Register config1(generic_dev, ADS122C04_REG_CONFIG1);
+  Adafruit_BusIO_RegisterBits vref_bits(&config1, 2, 1);
+  return (ads122c04_vref_t)vref_bits.read();
+}
+
+/*!
+ * @brief Set conversion mode
+ * @param continuous true for continuous mode, false for single-shot
+ * @return true if successful
+ */
+bool Adafruit_ADS122C04::setContinuousMode(bool continuous) {
+  Adafruit_BusIO_Register config1(generic_dev, ADS122C04_REG_CONFIG1);
+  Adafruit_BusIO_RegisterBits cm_bit(&config1, 1, 3);
+  return cm_bit.write(continuous ? 1 : 0);
+}
+
+/*!
+ * @brief Get conversion mode
+ * @return true if continuous mode, false if single-shot
+ */
+bool Adafruit_ADS122C04::getContinuousMode() {
+  Adafruit_BusIO_Register config1(generic_dev, ADS122C04_REG_CONFIG1);
+  Adafruit_BusIO_RegisterBits cm_bit(&config1, 1, 3);
+  return cm_bit.read();
+}
+
+/*!
+ * @brief Set operating mode
+ * @param turbo true for turbo mode, false for normal mode
+ * @return true if successful
+ */
+bool Adafruit_ADS122C04::setTurboMode(bool turbo) {
+  Adafruit_BusIO_Register config1(generic_dev, ADS122C04_REG_CONFIG1);
+  Adafruit_BusIO_RegisterBits mode_bit(&config1, 1, 4);
+  return mode_bit.write(turbo ? 1 : 0);
+}
+
+/*!
+ * @brief Get operating mode
+ * @return true if turbo mode, false if normal mode
+ */
+bool Adafruit_ADS122C04::getTurboMode() {
+  Adafruit_BusIO_Register config1(generic_dev, ADS122C04_REG_CONFIG1);
+  Adafruit_BusIO_RegisterBits mode_bit(&config1, 1, 4);
+  return mode_bit.read();
+}
+
+/*!
+ * @brief Set data rate
+ * @param rate Data rate selection
+ * @return true if successful
+ */
+bool Adafruit_ADS122C04::setDataRate(ads122c04_rate_t rate) {
+  Adafruit_BusIO_Register config1(generic_dev, ADS122C04_REG_CONFIG1);
+  Adafruit_BusIO_RegisterBits dr_bits(&config1, 3, 5);
+  return dr_bits.write((uint8_t)rate);
+}
+
+/*!
+ * @brief Get data rate
+ * @return Current data rate selection
+ */
+ads122c04_rate_t Adafruit_ADS122C04::getDataRate() {
+  Adafruit_BusIO_Register config1(generic_dev, ADS122C04_REG_CONFIG1);
+  Adafruit_BusIO_RegisterBits dr_bits(&config1, 3, 5);
+  return (ads122c04_rate_t)dr_bits.read();
+}
+
+/*!
+ * @brief Check if new conversion data is ready
+ * @return true if new data is ready
+ */
+bool Adafruit_ADS122C04::isDataReady() {
+  Adafruit_BusIO_Register config2(generic_dev, ADS122C04_REG_CONFIG2);
+  Adafruit_BusIO_RegisterBits drdy_bit(&config2, 1, 7);
+  return drdy_bit.read();
+}
+
+/*!
+ * @brief Enable or disable data counter
+ * @param enable true to enable data counter
+ * @return true if successful
+ */
+bool Adafruit_ADS122C04::enableDataCounter(bool enable) {
+  Adafruit_BusIO_Register config2(generic_dev, ADS122C04_REG_CONFIG2);
+  Adafruit_BusIO_RegisterBits dcnt_bit(&config2, 1, 6);
+  return dcnt_bit.write(enable ? 1 : 0);
+}
+
+/*!
+ * @brief Check if data counter is enabled
+ * @return true if data counter is enabled
+ */
+bool Adafruit_ADS122C04::isDataCounterEnabled() {
+  Adafruit_BusIO_Register config2(generic_dev, ADS122C04_REG_CONFIG2);
+  Adafruit_BusIO_RegisterBits dcnt_bit(&config2, 1, 6);
+  return dcnt_bit.read();
+}
+
+/*!
+ * @brief Set CRC mode
+ * @param crc CRC mode selection
+ * @return true if successful
+ */
+bool Adafruit_ADS122C04::setCRCMode(ads122c04_crc_t crc) {
+  Adafruit_BusIO_Register config2(generic_dev, ADS122C04_REG_CONFIG2);
+  Adafruit_BusIO_RegisterBits crc_bits(&config2, 2, 4);
+  return crc_bits.write((uint8_t)crc);
+}
+
+/*!
+ * @brief Get CRC mode
+ * @return Current CRC mode selection
+ */
+ads122c04_crc_t Adafruit_ADS122C04::getCRCMode() {
+  Adafruit_BusIO_Register config2(generic_dev, ADS122C04_REG_CONFIG2);
+  Adafruit_BusIO_RegisterBits crc_bits(&config2, 2, 4);
+  return (ads122c04_crc_t)crc_bits.read();
+}
+
+/*!
+ * @brief Enable or disable burn-out current sources
+ * @param enable true to enable 10µA burn-out current sources
+ * @return true if successful
+ */
+bool Adafruit_ADS122C04::enableBurnOutCurrent(bool enable) {
+  Adafruit_BusIO_Register config2(generic_dev, ADS122C04_REG_CONFIG2);
+  Adafruit_BusIO_RegisterBits bcs_bit(&config2, 1, 3);
+  return bcs_bit.write(enable ? 1 : 0);
+}
+
+/*!
+ * @brief Check if burn-out current sources are enabled
+ * @return true if burn-out current sources are enabled
+ */
+bool Adafruit_ADS122C04::isBurnOutCurrentEnabled() {
+  Adafruit_BusIO_Register config2(generic_dev, ADS122C04_REG_CONFIG2);
+  Adafruit_BusIO_RegisterBits bcs_bit(&config2, 1, 3);
+  return bcs_bit.read();
+}
+
+/*!
+ * @brief Set IDAC current
+ * @param current IDAC current selection
+ * @return true if successful
+ */
+bool Adafruit_ADS122C04::setIDACCurrent(ads122c04_idac_t current) {
+  Adafruit_BusIO_Register config2(generic_dev, ADS122C04_REG_CONFIG2);
+  Adafruit_BusIO_RegisterBits idac_bits(&config2, 3, 0);
+  return idac_bits.write((uint8_t)current);
+}
+
+/*!
+ * @brief Get IDAC current
+ * @return Current IDAC current selection
+ */
+ads122c04_idac_t Adafruit_ADS122C04::getIDACCurrent() {
+  Adafruit_BusIO_Register config2(generic_dev, ADS122C04_REG_CONFIG2);
+  Adafruit_BusIO_RegisterBits idac_bits(&config2, 3, 0);
+  return (ads122c04_idac_t)idac_bits.read();
+}
+
+/*!
+ * @brief Set IDAC1 routing
+ * @param route IDAC1 routing selection
+ * @return true if successful
+ */
+bool Adafruit_ADS122C04::setIDAC1Route(ads122c04_idac_route_t route) {
+  Adafruit_BusIO_Register config3(generic_dev, ADS122C04_REG_CONFIG3);
+  Adafruit_BusIO_RegisterBits i1mux_bits(&config3, 3, 5);
+  return i1mux_bits.write((uint8_t)route);
+}
+
+/*!
+ * @brief Get IDAC1 routing
+ * @return Current IDAC1 routing selection
+ */
+ads122c04_idac_route_t Adafruit_ADS122C04::getIDAC1Route() {
+  Adafruit_BusIO_Register config3(generic_dev, ADS122C04_REG_CONFIG3);
+  Adafruit_BusIO_RegisterBits i1mux_bits(&config3, 3, 5);
+  return (ads122c04_idac_route_t)i1mux_bits.read();
+}
+
+/*!
+ * @brief Set IDAC2 routing
+ * @param route IDAC2 routing selection
+ * @return true if successful
+ */
+bool Adafruit_ADS122C04::setIDAC2Route(ads122c04_idac_route_t route) {
+  Adafruit_BusIO_Register config3(generic_dev, ADS122C04_REG_CONFIG3);
+  Adafruit_BusIO_RegisterBits i2mux_bits(&config3, 3, 2);
+  return i2mux_bits.write((uint8_t)route);
+}
+
+/*!
+ * @brief Get IDAC2 routing
+ * @return Current IDAC2 routing selection
+ */
+ads122c04_idac_route_t Adafruit_ADS122C04::getIDAC2Route() {
+  Adafruit_BusIO_Register config3(generic_dev, ADS122C04_REG_CONFIG3);
+  Adafruit_BusIO_RegisterBits i2mux_bits(&config3, 3, 2);
+  return (ads122c04_idac_route_t)i2mux_bits.read();
+}
+
+/*!
+ * @brief Set input multiplexer configuration
+ * @param mux Input multiplexer selection
+ * @return true if successful
+ */
+bool Adafruit_ADS122C04::setMux(ads122c04_mux_t mux) {
+  Adafruit_BusIO_Register config0(generic_dev, ADS122C04_REG_CONFIG0);
+  Adafruit_BusIO_RegisterBits mux_bits(&config0, 4, 4);
+  return mux_bits.write((uint8_t)mux);
+}
+
+/*!
+ * @brief Get input multiplexer configuration
+ * @return Current input multiplexer selection
+ */
+ads122c04_mux_t Adafruit_ADS122C04::getMux() {
+  Adafruit_BusIO_Register config0(generic_dev, ADS122C04_REG_CONFIG0);
+  Adafruit_BusIO_RegisterBits mux_bits(&config0, 4, 4);
+  return (ads122c04_mux_t)mux_bits.read();
+}
+
+/*!
+ * @brief Set gain configuration
+ * @param gain Gain selection
+ * @return true if successful
+ */
+bool Adafruit_ADS122C04::setGain(ads122c04_gain_t gain) {
+  Adafruit_BusIO_Register config0(generic_dev, ADS122C04_REG_CONFIG0);
+  Adafruit_BusIO_RegisterBits gain_bits(&config0, 3, 1);
+  return gain_bits.write((uint8_t)gain);
+}
+
+/*!
+ * @brief Get gain configuration
+ * @return Current gain selection
+ */
+ads122c04_gain_t Adafruit_ADS122C04::getGain() {
+  Adafruit_BusIO_Register config0(generic_dev, ADS122C04_REG_CONFIG0);
+  Adafruit_BusIO_RegisterBits gain_bits(&config0, 3, 1);
+  return (ads122c04_gain_t)gain_bits.read();
+}
+
+/*!
+ * @brief Enable or disable the internal PGA
+ * @param enable true to enable PGA, false to bypass PGA
+ * @return true if successful
+ */
+bool Adafruit_ADS122C04::enablePGA(bool enable) {
+  Adafruit_BusIO_Register config0(generic_dev, ADS122C04_REG_CONFIG0);
+  Adafruit_BusIO_RegisterBits pga_bit(&config0, 1, 0);
+  return pga_bit.write(enable ? 0 : 1);
+}
+
+/*!
+ * @brief Check if PGA is enabled
+ * @return true if PGA is enabled, false if bypassed
+ */
+bool Adafruit_ADS122C04::isPGAEnabled() {
+  Adafruit_BusIO_Register config0(generic_dev, ADS122C04_REG_CONFIG0);
+  Adafruit_BusIO_RegisterBits pga_bit(&config0, 1, 0);
+  return pga_bit.read() == 0;
+}
+
+/*!
+ * @brief Generic read function for data (RDATA command)
+ */
+bool Adafruit_ADS122C04::generic_read(void* obj, uint8_t* buffer, size_t len) {
+  Adafruit_ADS122C04* dev = (Adafruit_ADS122C04*)obj;
+  uint8_t cmd = ADS122C04_CMD_RDATA;
+  return dev->i2c_dev->write_then_read(&cmd, 1, buffer, len);
+}
+
+/*!
+ * @brief Generic write function (not used for ADS122C04)
+ */
+bool Adafruit_ADS122C04::generic_write(void* obj, const uint8_t* buffer, size_t len) {
+  Adafruit_ADS122C04* dev = (Adafruit_ADS122C04*)obj;
+  return dev->i2c_dev->write(buffer, len);
+}
+
+/*!
+ * @brief Generic register read function using RREG command
+ */
+bool Adafruit_ADS122C04::generic_readreg(void* obj, uint8_t* addr_buf, 
+                                          uint8_t addrsiz, uint8_t* data, 
+                                          uint16_t datalen) {
+  if (addrsiz != 1 || datalen != 1) return false;
+  
+  Adafruit_ADS122C04* dev = (Adafruit_ADS122C04*)obj;
+  uint8_t cmd = ADS122C04_CMD_RREG | (addr_buf[0] & 0x03);
+  return dev->i2c_dev->write_then_read(&cmd, 1, data, 1);
+}
+
+/*!
+ * @brief Generic register write function using WREG command
+ */
+bool Adafruit_ADS122C04::generic_writereg(void* obj, uint8_t* addr_buf, 
+                                           uint8_t addrsiz, const uint8_t* data, 
+                                           uint16_t datalen) {
+  if (addrsiz != 1 || datalen != 1) return false;
+  
+  Adafruit_ADS122C04* dev = (Adafruit_ADS122C04*)obj;
+  uint8_t buffer[2];
+  buffer[0] = ADS122C04_CMD_WREG | (addr_buf[0] & 0x03);
+  buffer[1] = data[0];
+  return dev->i2c_dev->write(buffer, 2);
 }
 
 /*!
