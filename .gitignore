@@ -4,6 +4,7 @@
 
 # Claude Code configuration
 .claude/
+.claude/settings.local.json
 
 # Development notes
 CLAUDE_DEVELOPMENT_NOTES.md
