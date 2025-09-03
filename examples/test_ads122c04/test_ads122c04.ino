@@ -171,10 +171,16 @@ void setup() {
     case ADS122C04_IDAC_ROUTE_REFN: Serial.println(F("REFN")); break;
     default: Serial.println(F("Unknown")); break;
   }
+  
+  ads.startSync();
+  Serial.println(F("Started continuous conversions"));
 }
 
 void loop() {
-  Serial.print(F("Data ready: "));
-  Serial.println(ads.isDataReady() ? F("Yes") : F("No"));
-  delay(1000);
+  if (ads.isDataReady()) {
+    uint32_t data = ads.readData();
+    Serial.print(F("ADC Data: 0x"));
+    Serial.println(data, HEX);
+  }
+  delay(100);
 }
