@@ -89,15 +89,15 @@ void setup() {
   Serial.print(F("Temp sensor: "));
   Serial.println(ads.isTempSensorEnabled() ? F("Enabled") : F("Disabled"));
   
-  ads.setContinuousMode(false);
+  ads.setContinuousMode(true);
   Serial.print(F("Continuous mode: "));
   Serial.println(ads.getContinuousMode() ? F("Enabled") : F("Disabled"));
   
-  ads.setTurboMode(true);
+  ads.setTurboMode(false);
   Serial.print(F("Turbo mode: "));
   Serial.println(ads.getTurboMode() ? F("Enabled") : F("Disabled"));
   
-  ads.setDataRate(ADS122C04_RATE_90SPS);
+  ads.setDataRate(ADS122C04_RATE_20SPS);
   Serial.print(F("Data rate: "));
   ads122c04_rate_t rate = ads.getDataRate();
   switch(rate) {
@@ -172,25 +172,23 @@ void setup() {
     default: Serial.println(F("Unknown")); break;
   }
   
-  Serial.println(F("Setup complete - using single-shot mode"));
+  Serial.println(F("Setup complete - using continuous mode"));
+  
+  // Start continuous conversion
+  ads.startSync();
 }
 
 void loop() {
-  ads.startSync();
-  
-  // Wait for data ready with timeout
-  unsigned long start_time = millis();
-  while (!ads.isDataReady() && (millis() - start_time) < 75) {
-    delay(1);
-  }
-  
   if (ads.isDataReady()) {
-    uint32_t data = ads.readData();
+    int32_t raw_data = ads.readData();
+    float voltage = ads.readVoltage();
+    
     Serial.print(F("ADC Data: 0x"));
-    Serial.println(data, HEX);
-  } else {
-    Serial.println(F("DRDY timeout!"));
+    Serial.print((uint32_t)raw_data & 0xFFFFFF, HEX);
+    Serial.print(F(" (Raw: "));
+    Serial.print(raw_data);
+    Serial.print(F(", Voltage: "));
+    Serial.print(voltage, 6);
+    Serial.println(F(" V)"));
   }
-  
-  delay(250);
 }

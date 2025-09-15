@@ -141,7 +141,9 @@ class Adafruit_ADS122C04 {
   bool reset();
   bool powerdown();
   bool startSync();
-  uint32_t readData();
+  int32_t readData();
+  float readVoltage();
+  void setReferenceVoltage(float ref_voltage);
   bool readRegister(uint8_t regaddr, uint8_t* value);
   bool writeRegister(uint8_t regaddr, uint8_t value);
   
@@ -193,8 +195,15 @@ class Adafruit_ADS122C04 {
                                const uint8_t* data, uint16_t datalen);
   
   bool writeCommand(uint8_t cmd);
+  void updateCachedConfig();
+  
   Adafruit_I2CDevice* i2c_dev; /*!< I2C device */
   Adafruit_GenericDevice* generic_dev; /*!< Generic device for register access */
+  
+  // Cached configuration for voltage calculations
+  float _ref_voltage; /*!< Reference voltage (2.048V internal or external) */
+  uint8_t _gain_value; /*!< PGA gain value (1, 2, 4, 8, 16, 32, 64, 128) */
+  bool _pga_enabled; /*!< PGA enabled status */
 };
 
 #endif

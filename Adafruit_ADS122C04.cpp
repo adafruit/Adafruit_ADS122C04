@@ -34,6 +34,9 @@
 Adafruit_ADS122C04::Adafruit_ADS122C04() {
   i2c_dev = nullptr;
   generic_dev = nullptr;
+  _ref_voltage = 2.048f; // Default internal reference
+  _gain_value = 1;       // Default gain
+  _pga_enabled = false;  // Default PGA disabled
 }
 
 /*!
@@ -72,7 +75,13 @@ bool Adafruit_ADS122C04::begin(uint8_t i2c_address, TwoWire* wire) {
                                            generic_readreg, generic_writereg);
   generic_dev->begin();
 
-  return reset();
+  if (!reset()) {
+    return false;
+  }
+
+  // Update cached configuration for voltage calculations
+  updateCachedConfig();
+  return true;
 }
 
 /*!
@@ -101,9 +110,9 @@ bool Adafruit_ADS122C04::startSync() {
 
 /*!
  * @brief Read ADC conversion data
- * @return 24-bit conversion result as uint32_t, 0 if read failed
+ * @return 24-bit conversion result as signed int32_t, 0 if read failed
  */
-uint32_t Adafruit_ADS122C04::readData() {
+int32_t Adafruit_ADS122C04::readData() {
   uint8_t cmd = ADS122C04_CMD_RDATA;
   uint8_t buffer[3];
 
@@ -111,10 +120,20 @@ uint32_t Adafruit_ADS122C04::readData() {
     return 0;
   }
 
-  uint32_t result = ((uint32_t)buffer[0] << 16) | ((uint32_t)buffer[1] << 8) |
-                    (uint32_t)buffer[2];
+  uint32_t raw_result = ((uint32_t)buffer[0] << 16) | ((uint32_t)buffer[1] << 8) |
+                        (uint32_t)buffer[2];
 
-  return result;
+  // Convert to signed 24-bit value
+  int32_t signed_result;
+  if (raw_result & 0x800000) {
+    // Negative number - sign extend
+    signed_result = (int32_t)(raw_result | 0xFF000000);
+  } else {
+    // Positive number
+    signed_result = (int32_t)raw_result;
+  }
+
+  return signed_result;
 }
 
 /*!
@@ -512,4 +531,48 @@ bool Adafruit_ADS122C04::generic_writereg(void* obj, uint8_t* addr_buf,
  */
 bool Adafruit_ADS122C04::writeCommand(uint8_t cmd) {
   return i2c_dev->write(&cmd, 1);
+}
+
+/*!
+ * @brief Read voltage using cached configuration
+ * @return Voltage in volts
+ */
+float Adafruit_ADS122C04::readVoltage() {
+  int32_t raw_data = readData();
+  
+  // Calculate voltage based on reference voltage and gain
+  float effective_gain = _pga_enabled ? _gain_value : 1.0f;
+  float voltage = (float)raw_data * _ref_voltage / (effective_gain * 8388608.0f); // 2^23 = 8388608
+  
+  return voltage;
+}
+
+/*!
+ * @brief Set the reference voltage for voltage calculations
+ * @param ref_voltage Reference voltage in volts (typically 2.048V for internal reference)
+ */
+void Adafruit_ADS122C04::setReferenceVoltage(float ref_voltage) {
+  _ref_voltage = ref_voltage;
+}
+
+/*!
+ * @brief Update cached configuration for voltage calculations
+ */
+void Adafruit_ADS122C04::updateCachedConfig() {
+  // Read current gain setting
+  ads122c04_gain_t gain = getGain();
+  switch (gain) {
+    case ADS122C04_GAIN_1:   _gain_value = 1; break;
+    case ADS122C04_GAIN_2:   _gain_value = 2; break;
+    case ADS122C04_GAIN_4:   _gain_value = 4; break;
+    case ADS122C04_GAIN_8:   _gain_value = 8; break;
+    case ADS122C04_GAIN_16:  _gain_value = 16; break;
+    case ADS122C04_GAIN_32:  _gain_value = 32; break;
+    case ADS122C04_GAIN_64:  _gain_value = 64; break;
+    case ADS122C04_GAIN_128: _gain_value = 128; break;
+    default: _gain_value = 1; break;
+  }
+  
+  // Read current PGA setting
+  _pga_enabled = isPGAEnabled();
 }
