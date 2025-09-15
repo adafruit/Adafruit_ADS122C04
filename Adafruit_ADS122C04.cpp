@@ -100,11 +100,6 @@ bool Adafruit_ADS122C04::startSync() {
 }
 
 /*!
- * @brief Write a command byte to the device
- * @param cmd Command byte to send
- * @return true if command sent successfully, false otherwise
- */
-/*!
  * @brief Read ADC conversion data
  * @return 24-bit conversion result as uint32_t, 0 if read failed
  */
@@ -129,7 +124,7 @@ uint32_t Adafruit_ADS122C04::readData() {
  * @return true if read successful, false otherwise
  */
 bool Adafruit_ADS122C04::readRegister(uint8_t regaddr, uint8_t* value) {
-  uint8_t cmd = ADS122C04_CMD_RREG | (regaddr & 0x03);
+  uint8_t cmd = ADS122C04_CMD_RREG | ((regaddr & 0x03) << 2);
 
   return i2c_dev->write_then_read(&cmd, 1, value, 1);
 }
@@ -142,17 +137,12 @@ bool Adafruit_ADS122C04::readRegister(uint8_t regaddr, uint8_t* value) {
  */
 bool Adafruit_ADS122C04::writeRegister(uint8_t regaddr, uint8_t value) {
   uint8_t buffer[2];
-  buffer[0] = ADS122C04_CMD_WREG | (regaddr & 0x03);
+  buffer[0] = ADS122C04_CMD_WREG | ((regaddr & 0x03) << 2);
   buffer[1] = value;
 
   return i2c_dev->write(buffer, 2);
 }
 
-/*!
- * @brief Write a command byte to the device
- * @param cmd Command byte to send
- * @return true if command sent successfully, false otherwise
- */
 /*!
  * @brief Get a GenericDevice instance for BusIO register access
  * @return Pointer to GenericDevice instance
@@ -496,7 +486,7 @@ bool Adafruit_ADS122C04::generic_readreg(void* obj, uint8_t* addr_buf,
   if (addrsiz != 1 || datalen != 1) return false;
   
   Adafruit_ADS122C04* dev = (Adafruit_ADS122C04*)obj;
-  uint8_t cmd = ADS122C04_CMD_RREG | (addr_buf[0] & 0x03);
+  uint8_t cmd = ADS122C04_CMD_RREG | ((addr_buf[0] & 0x03) << 2);
   return dev->i2c_dev->write_then_read(&cmd, 1, data, 1);
 }
 
@@ -510,7 +500,7 @@ bool Adafruit_ADS122C04::generic_writereg(void* obj, uint8_t* addr_buf,
   
   Adafruit_ADS122C04* dev = (Adafruit_ADS122C04*)obj;
   uint8_t buffer[2];
-  buffer[0] = ADS122C04_CMD_WREG | (addr_buf[0] & 0x03);
+  buffer[0] = ADS122C04_CMD_WREG | ((addr_buf[0] & 0x03) << 2);
   buffer[1] = data[0];
   return dev->i2c_dev->write(buffer, 2);
 }

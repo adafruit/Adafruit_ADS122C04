@@ -54,8 +54,8 @@ void setup() {
     Serial.println(F("FAILED"));
   }
   
-  Serial.print(F("Setting gain to 4... "));
-  if (ads.setGain(ADS122C04_GAIN_4)) {
+  Serial.print(F("Setting gain to 1... "));
+  if (ads.setGain(ADS122C04_GAIN_1)) {
     Serial.println(F("OK"));
     
     ads122c04_gain_t gain = ads.getGain();
@@ -89,7 +89,7 @@ void setup() {
   Serial.print(F("Temp sensor: "));
   Serial.println(ads.isTempSensorEnabled() ? F("Enabled") : F("Disabled"));
   
-  ads.setContinuousMode(true);
+  ads.setContinuousMode(false);
   Serial.print(F("Continuous mode: "));
   Serial.println(ads.getContinuousMode() ? F("Enabled") : F("Disabled"));
   
@@ -111,11 +111,11 @@ void setup() {
     default: Serial.println(F("Unknown")); break;
   }
   
-  ads.enableDataCounter(true);
+  ads.enableDataCounter(false);
   Serial.print(F("Data counter: "));
   Serial.println(ads.isDataCounterEnabled() ? F("Enabled") : F("Disabled"));
   
-  ads.setCRCMode(ADS122C04_CRC_CRC16);
+  ads.setCRCMode(ADS122C04_CRC_DISABLED);
   Serial.print(F("CRC mode: "));
   ads122c04_crc_t crc = ads.getCRCMode();
   switch(crc) {
@@ -172,15 +172,25 @@ void setup() {
     default: Serial.println(F("Unknown")); break;
   }
   
-  ads.startSync();
-  Serial.println(F("Started continuous conversions"));
+  Serial.println(F("Setup complete - using single-shot mode"));
 }
 
 void loop() {
+  ads.startSync();
+  
+  // Wait for data ready with timeout
+  unsigned long start_time = millis();
+  while (!ads.isDataReady() && (millis() - start_time) < 75) {
+    delay(1);
+  }
+  
   if (ads.isDataReady()) {
     uint32_t data = ads.readData();
     Serial.print(F("ADC Data: 0x"));
     Serial.println(data, HEX);
+  } else {
+    Serial.println(F("DRDY timeout!"));
   }
-  delay(100);
+  
+  delay(250);
 }
