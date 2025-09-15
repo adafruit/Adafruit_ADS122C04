@@ -183,6 +183,12 @@ void loop() {
     int32_t raw_data = ads.readData();
     float voltage = ads.readVoltage();
     
+    // Check for communication error
+    if (raw_data == 0xEE000000) {
+      Serial.println(F("Error: Failed to read ADC data"));
+      return;
+    }
+    
     Serial.print(F("ADC Data: 0x"));
     Serial.print((uint32_t)raw_data & 0xFFFFFF, HEX);
     Serial.print(F(" (Raw: "));

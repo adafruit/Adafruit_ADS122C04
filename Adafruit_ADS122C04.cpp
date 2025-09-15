@@ -110,14 +110,14 @@ bool Adafruit_ADS122C04::startSync() {
 
 /*!
  * @brief Read ADC conversion data
- * @return 24-bit conversion result as signed int32_t, 0 if read failed
+ * @return 24-bit conversion result as signed int32_t, 0xEE000000 if read failed
  */
 int32_t Adafruit_ADS122C04::readData() {
   uint8_t cmd = ADS122C04_CMD_RDATA;
   uint8_t buffer[3];
 
   if (!i2c_dev->write_then_read(&cmd, 1, buffer, 3)) {
-    return 0;
+    return 0xEE000000; // Error sentinel value (impossible for 24-bit ADC)
   }
 
   uint32_t raw_result = ((uint32_t)buffer[0] << 16) | ((uint32_t)buffer[1] << 8) |
@@ -539,6 +539,11 @@ bool Adafruit_ADS122C04::writeCommand(uint8_t cmd) {
  */
 float Adafruit_ADS122C04::readVoltage() {
   int32_t raw_data = readData();
+  
+  // Check for communication error
+  if (raw_data == 0xEE000000) {
+    return NAN; // Return NaN on communication failure
+  }
   
   // Calculate voltage based on reference voltage and gain
   float effective_gain = _pga_enabled ? _gain_value : 1.0f;
