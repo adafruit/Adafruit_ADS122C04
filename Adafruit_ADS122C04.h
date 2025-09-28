@@ -144,6 +144,7 @@ class Adafruit_ADS122C04 {
   int32_t readData();
   float readVoltage();
   float convertToVoltage(int32_t raw_data);
+  float getEffectiveGain();
   void setReferenceVoltage(float ref_voltage);
   bool readRegister(uint8_t regaddr, uint8_t* value);
   bool writeRegister(uint8_t regaddr, uint8_t value);
@@ -206,6 +207,8 @@ class Adafruit_ADS122C04 {
   float _ref_voltage;  /*!< Reference voltage (2.048V internal or external) */
   uint8_t _gain_value; /*!< PGA gain value (1, 2, 4, 8, 16, 32, 64, 128) */
   bool _pga_enabled;   /*!< PGA enabled status */
+  ads122c04_mux_t
+      _mux_setting; /*!< Cached MUX setting for single-ended detection */
 };
 
 #endif

@@ -34,9 +34,10 @@
 Adafruit_ADS122C04::Adafruit_ADS122C04() {
   i2c_dev = nullptr;
   generic_dev = nullptr;
-  _ref_voltage = 2.048f; // Default internal reference
-  _gain_value = 1;       // Default gain
-  _pga_enabled = false;  // Default PGA disabled
+  _ref_voltage = 2.048f;                  // Default internal reference
+  _gain_value = 1;                        // Default gain
+  _pga_enabled = false;                   // Default PGA disabled
+  _mux_setting = ADS122C04_MUX_AIN0_AIN1; // Default differential
 }
 
 /*!
@@ -428,7 +429,11 @@ ads122c04_idac_route_t Adafruit_ADS122C04::getIDAC2Route() {
 bool Adafruit_ADS122C04::setMux(ads122c04_mux_t mux) {
   Adafruit_BusIO_Register config0(generic_dev, ADS122C04_REG_CONFIG0);
   Adafruit_BusIO_RegisterBits mux_bits(&config0, 4, 4);
-  return mux_bits.write((uint8_t)mux);
+  bool success = mux_bits.write((uint8_t)mux);
+  if (success) {
+    updateCachedConfig();
+  }
+  return success;
 }
 
 /*!
@@ -568,12 +573,32 @@ float Adafruit_ADS122C04::convertToVoltage(int32_t raw_data) {
     return NAN; // Return NaN on communication failure
   }
 
-  // Calculate voltage based on reference voltage and gain
-  float effective_gain = _pga_enabled ? _gain_value : 1.0f;
+  // Get the actual effective gain considering single-ended mode restrictions
+  float effective_gain = getEffectiveGain();
   float voltage = (float)raw_data * _ref_voltage /
                   (effective_gain * 8388608.0f); // 2^23 = 8388608
 
   return voltage;
+}
+
+/*!
+ * @brief Get the effective gain used for voltage calculations
+ * @return Effective gain value considering PGA bypass and single-ended
+ * restrictions
+ */
+float Adafruit_ADS122C04::getEffectiveGain() {
+  // Check if using single-ended mode (MUX = 0x08-0x0B: AIN0-AIN3 single-ended)
+  bool is_single_ended = (_mux_setting >= ADS122C04_MUX_AIN0 &&
+                          _mux_setting <= ADS122C04_MUX_AIN3);
+
+  if (is_single_ended) {
+    // Single-ended: PGA automatically bypassed, gain limited to 1, 2, or 4
+    uint8_t limited_gain = (_gain_value > 4) ? 4 : _gain_value;
+    return (float)limited_gain;
+  } else {
+    // Differential: use normal PGA enable/disable logic
+    return _pga_enabled ? (float)_gain_value : 1.0f;
+  }
 }
 
 /*!
@@ -623,4 +648,7 @@ void Adafruit_ADS122C04::updateCachedConfig() {
 
   // Read current PGA setting
   _pga_enabled = isPGAEnabled();
+
+  // Read current MUX setting
+  _mux_setting = getMux();
 }

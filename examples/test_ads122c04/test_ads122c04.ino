@@ -189,24 +189,11 @@ void loop() {
       return;
     }
     
-    // Get current gain setting for display
+    // Get current settings for display
     ads122c04_gain_t gain_setting = ads.getGain();
     bool pga_enabled = ads.isPGAEnabled();
-    
-    // Calculate effective gain (what's actually used in voltage calculation)
-    uint8_t effective_gain = 1;
-    if (pga_enabled) {
-      switch(gain_setting) {
-        case ADS122C04_GAIN_1: effective_gain = 1; break;
-        case ADS122C04_GAIN_2: effective_gain = 2; break;
-        case ADS122C04_GAIN_4: effective_gain = 4; break;
-        case ADS122C04_GAIN_8: effective_gain = 8; break;
-        case ADS122C04_GAIN_16: effective_gain = 16; break;
-        case ADS122C04_GAIN_32: effective_gain = 32; break;
-        case ADS122C04_GAIN_64: effective_gain = 64; break;
-        case ADS122C04_GAIN_128: effective_gain = 128; break;
-      }
-    }
+    ads122c04_mux_t mux_setting = ads.getMux();
+    float effective_gain = ads.getEffectiveGain();
     
     Serial.print(F("ADC Data: 0x"));
     Serial.print((uint32_t)raw_data & 0xFFFFFF, HEX);
@@ -215,9 +202,12 @@ void loop() {
     Serial.print(F(", Voltage: "));
     Serial.print(voltage, 6);
     Serial.print(F(" V, Effective Gain: "));
-    Serial.print(effective_gain);
+    Serial.print(effective_gain, 1);
     Serial.print(F(", PGA: "));
     Serial.print(pga_enabled ? F("ON") : F("OFF"));
+    Serial.print(F(", MUX: "));
+    bool is_single_ended = (mux_setting >= ADS122C04_MUX_AIN0 && mux_setting <= ADS122C04_MUX_AIN3);
+    Serial.print(is_single_ended ? F("SE") : F("DIFF"));
     Serial.println(F(")"));
   }
 }
