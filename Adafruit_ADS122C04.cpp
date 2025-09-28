@@ -204,7 +204,11 @@ bool Adafruit_ADS122C04::isTempSensorEnabled() {
 bool Adafruit_ADS122C04::setVoltageReference(ads122c04_vref_t vref) {
   Adafruit_BusIO_Register config1(generic_dev, ADS122C04_REG_CONFIG1);
   Adafruit_BusIO_RegisterBits vref_bits(&config1, 2, 1);
-  return vref_bits.write((uint8_t)vref);
+  bool success = vref_bits.write((uint8_t)vref);
+  if (success) {
+    updateCachedConfig();
+  }
+  return success;
 }
 
 /*!
@@ -445,7 +449,11 @@ ads122c04_mux_t Adafruit_ADS122C04::getMux() {
 bool Adafruit_ADS122C04::setGain(ads122c04_gain_t gain) {
   Adafruit_BusIO_Register config0(generic_dev, ADS122C04_REG_CONFIG0);
   Adafruit_BusIO_RegisterBits gain_bits(&config0, 3, 1);
-  return gain_bits.write((uint8_t)gain);
+  bool success = gain_bits.write((uint8_t)gain);
+  if (success) {
+    updateCachedConfig();
+  }
+  return success;
 }
 
 /*!
@@ -466,7 +474,11 @@ ads122c04_gain_t Adafruit_ADS122C04::getGain() {
 bool Adafruit_ADS122C04::enablePGA(bool enable) {
   Adafruit_BusIO_Register config0(generic_dev, ADS122C04_REG_CONFIG0);
   Adafruit_BusIO_RegisterBits pga_bit(&config0, 1, 0);
-  return pga_bit.write(enable ? 0 : 1);
+  bool success = pga_bit.write(enable ? 0 : 1);
+  if (success) {
+    updateCachedConfig();
+  }
+  return success;
 }
 
 /*!

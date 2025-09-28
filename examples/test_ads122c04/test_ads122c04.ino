@@ -181,7 +181,7 @@ void setup() {
 void loop() {
   if (ads.isDataReady()) {
     int32_t raw_data = ads.readData();
-    float voltage = ads.readVoltage();
+    float voltage = ads.convertToVoltage(raw_data);
     
     // Check for communication error
     if (raw_data == 0xEE000000) {
