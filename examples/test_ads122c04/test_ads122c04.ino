@@ -189,12 +189,35 @@ void loop() {
       return;
     }
     
+    // Get current gain setting for display
+    ads122c04_gain_t gain_setting = ads.getGain();
+    bool pga_enabled = ads.isPGAEnabled();
+    
+    // Calculate effective gain (what's actually used in voltage calculation)
+    uint8_t effective_gain = 1;
+    if (pga_enabled) {
+      switch(gain_setting) {
+        case ADS122C04_GAIN_1: effective_gain = 1; break;
+        case ADS122C04_GAIN_2: effective_gain = 2; break;
+        case ADS122C04_GAIN_4: effective_gain = 4; break;
+        case ADS122C04_GAIN_8: effective_gain = 8; break;
+        case ADS122C04_GAIN_16: effective_gain = 16; break;
+        case ADS122C04_GAIN_32: effective_gain = 32; break;
+        case ADS122C04_GAIN_64: effective_gain = 64; break;
+        case ADS122C04_GAIN_128: effective_gain = 128; break;
+      }
+    }
+    
     Serial.print(F("ADC Data: 0x"));
     Serial.print((uint32_t)raw_data & 0xFFFFFF, HEX);
     Serial.print(F(" (Raw: "));
     Serial.print(raw_data);
     Serial.print(F(", Voltage: "));
     Serial.print(voltage, 6);
-    Serial.println(F(" V)"));
+    Serial.print(F(" V, Effective Gain: "));
+    Serial.print(effective_gain);
+    Serial.print(F(", PGA: "));
+    Serial.print(pga_enabled ? F("ON") : F("OFF"));
+    Serial.println(F(")"));
   }
 }

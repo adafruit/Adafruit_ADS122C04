@@ -120,8 +120,8 @@ int32_t Adafruit_ADS122C04::readData() {
     return 0xEE000000; // Error sentinel value (impossible for 24-bit ADC)
   }
 
-  uint32_t raw_result = ((uint32_t)buffer[0] << 16) | ((uint32_t)buffer[1] << 8) |
-                        (uint32_t)buffer[2];
+  uint32_t raw_result = ((uint32_t)buffer[0] << 16) |
+                        ((uint32_t)buffer[1] << 8) | (uint32_t)buffer[2];
 
   // Convert to signed 24-bit value
   int32_t signed_result;
@@ -491,7 +491,8 @@ bool Adafruit_ADS122C04::generic_read(void* obj, uint8_t* buffer, size_t len) {
 /*!
  * @brief Generic write function (not used for ADS122C04)
  */
-bool Adafruit_ADS122C04::generic_write(void* obj, const uint8_t* buffer, size_t len) {
+bool Adafruit_ADS122C04::generic_write(void* obj, const uint8_t* buffer,
+                                       size_t len) {
   Adafruit_ADS122C04* dev = (Adafruit_ADS122C04*)obj;
   return dev->i2c_dev->write(buffer, len);
 }
@@ -499,11 +500,12 @@ bool Adafruit_ADS122C04::generic_write(void* obj, const uint8_t* buffer, size_t 
 /*!
  * @brief Generic register read function using RREG command
  */
-bool Adafruit_ADS122C04::generic_readreg(void* obj, uint8_t* addr_buf, 
-                                          uint8_t addrsiz, uint8_t* data, 
-                                          uint16_t datalen) {
-  if (addrsiz != 1 || datalen != 1) return false;
-  
+bool Adafruit_ADS122C04::generic_readreg(void* obj, uint8_t* addr_buf,
+                                         uint8_t addrsiz, uint8_t* data,
+                                         uint16_t datalen) {
+  if (addrsiz != 1 || datalen != 1)
+    return false;
+
   Adafruit_ADS122C04* dev = (Adafruit_ADS122C04*)obj;
   uint8_t cmd = ADS122C04_CMD_RREG | ((addr_buf[0] & 0x03) << 2);
   return dev->i2c_dev->write_then_read(&cmd, 1, data, 1);
@@ -512,11 +514,12 @@ bool Adafruit_ADS122C04::generic_readreg(void* obj, uint8_t* addr_buf,
 /*!
  * @brief Generic register write function using WREG command
  */
-bool Adafruit_ADS122C04::generic_writereg(void* obj, uint8_t* addr_buf, 
-                                           uint8_t addrsiz, const uint8_t* data, 
-                                           uint16_t datalen) {
-  if (addrsiz != 1 || datalen != 1) return false;
-  
+bool Adafruit_ADS122C04::generic_writereg(void* obj, uint8_t* addr_buf,
+                                          uint8_t addrsiz, const uint8_t* data,
+                                          uint16_t datalen) {
+  if (addrsiz != 1 || datalen != 1)
+    return false;
+
   Adafruit_ADS122C04* dev = (Adafruit_ADS122C04*)obj;
   uint8_t buffer[2];
   buffer[0] = ADS122C04_CMD_WREG | ((addr_buf[0] & 0x03) << 2);
@@ -539,22 +542,32 @@ bool Adafruit_ADS122C04::writeCommand(uint8_t cmd) {
  */
 float Adafruit_ADS122C04::readVoltage() {
   int32_t raw_data = readData();
-  
+  return convertToVoltage(raw_data);
+}
+
+/*!
+ * @brief Convert raw ADC data to voltage
+ * @param raw_data Raw 24-bit ADC data (signed)
+ * @return Voltage in volts, or NaN on error
+ */
+float Adafruit_ADS122C04::convertToVoltage(int32_t raw_data) {
   // Check for communication error
   if (raw_data == 0xEE000000) {
     return NAN; // Return NaN on communication failure
   }
-  
+
   // Calculate voltage based on reference voltage and gain
   float effective_gain = _pga_enabled ? _gain_value : 1.0f;
-  float voltage = (float)raw_data * _ref_voltage / (effective_gain * 8388608.0f); // 2^23 = 8388608
-  
+  float voltage = (float)raw_data * _ref_voltage /
+                  (effective_gain * 8388608.0f); // 2^23 = 8388608
+
   return voltage;
 }
 
 /*!
  * @brief Set the reference voltage for voltage calculations
- * @param ref_voltage Reference voltage in volts (typically 2.048V for internal reference)
+ * @param ref_voltage Reference voltage in volts (typically 2.048V for internal
+ * reference)
  */
 void Adafruit_ADS122C04::setReferenceVoltage(float ref_voltage) {
   _ref_voltage = ref_voltage;
@@ -567,17 +580,35 @@ void Adafruit_ADS122C04::updateCachedConfig() {
   // Read current gain setting
   ads122c04_gain_t gain = getGain();
   switch (gain) {
-    case ADS122C04_GAIN_1:   _gain_value = 1; break;
-    case ADS122C04_GAIN_2:   _gain_value = 2; break;
-    case ADS122C04_GAIN_4:   _gain_value = 4; break;
-    case ADS122C04_GAIN_8:   _gain_value = 8; break;
-    case ADS122C04_GAIN_16:  _gain_value = 16; break;
-    case ADS122C04_GAIN_32:  _gain_value = 32; break;
-    case ADS122C04_GAIN_64:  _gain_value = 64; break;
-    case ADS122C04_GAIN_128: _gain_value = 128; break;
-    default: _gain_value = 1; break;
+    case ADS122C04_GAIN_1:
+      _gain_value = 1;
+      break;
+    case ADS122C04_GAIN_2:
+      _gain_value = 2;
+      break;
+    case ADS122C04_GAIN_4:
+      _gain_value = 4;
+      break;
+    case ADS122C04_GAIN_8:
+      _gain_value = 8;
+      break;
+    case ADS122C04_GAIN_16:
+      _gain_value = 16;
+      break;
+    case ADS122C04_GAIN_32:
+      _gain_value = 32;
+      break;
+    case ADS122C04_GAIN_64:
+      _gain_value = 64;
+      break;
+    case ADS122C04_GAIN_128:
+      _gain_value = 128;
+      break;
+    default:
+      _gain_value = 1;
+      break;
   }
-  
+
   // Read current PGA setting
   _pga_enabled = isPGAEnabled();
 }

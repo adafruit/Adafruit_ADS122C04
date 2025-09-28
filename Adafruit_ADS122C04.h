@@ -58,10 +58,10 @@ typedef enum {
   ADS122C04_MUX_AIN1_AIN3 = 0x05, /*!< AINP=AIN1, AINN=AIN3 */
   ADS122C04_MUX_AIN2_AIN3 = 0x06, /*!< AINP=AIN2, AINN=AIN3 */
   ADS122C04_MUX_AIN3_AIN2 = 0x07, /*!< AINP=AIN3, AINN=AIN2 */
-  ADS122C04_MUX_AIN0 = 0x08, /*!< AINP=AIN0, AINN=AVSS */
-  ADS122C04_MUX_AIN1 = 0x09, /*!< AINP=AIN1, AINN=AVSS */
-  ADS122C04_MUX_AIN2 = 0x0A, /*!< AINP=AIN2, AINN=AVSS */
-  ADS122C04_MUX_AIN3 = 0x0B, /*!< AINP=AIN3, AINN=AVSS */
+  ADS122C04_MUX_AIN0 = 0x08,      /*!< AINP=AIN0, AINN=AVSS */
+  ADS122C04_MUX_AIN1 = 0x09,      /*!< AINP=AIN1, AINN=AVSS */
+  ADS122C04_MUX_AIN2 = 0x0A,      /*!< AINP=AIN2, AINN=AVSS */
+  ADS122C04_MUX_AIN3 = 0x0B,      /*!< AINP=AIN3, AINN=AVSS */
   ADS122C04_MUX_REFPN_4 = 0x0C,   /*!< (REFP-REFN)/4 monitor */
   ADS122C04_MUX_SUPPLY_4 = 0x0D,  /*!< (AVDD-AVSS)/4 monitor */
   ADS122C04_MUX_SHORTED = 0x0E,   /*!< Inputs shorted to (AVDD+AVSS)/2 */
@@ -92,9 +92,9 @@ typedef enum {
 
 /*! CRC mode selection */
 typedef enum {
-  ADS122C04_CRC_DISABLED = 0x00,  /*!< CRC disabled (default) */
-  ADS122C04_CRC_INVERTED = 0x01,  /*!< Inverted data output */
-  ADS122C04_CRC_CRC16 = 0x02,     /*!< CRC16 enabled */
+  ADS122C04_CRC_DISABLED = 0x00, /*!< CRC disabled (default) */
+  ADS122C04_CRC_INVERTED = 0x01, /*!< Inverted data output */
+  ADS122C04_CRC_CRC16 = 0x02,    /*!< CRC16 enabled */
 } ads122c04_crc_t;
 
 /*! IDAC current selection */
@@ -143,12 +143,13 @@ class Adafruit_ADS122C04 {
   bool startSync();
   int32_t readData();
   float readVoltage();
+  float convertToVoltage(int32_t raw_data);
   void setReferenceVoltage(float ref_voltage);
   bool readRegister(uint8_t regaddr, uint8_t* value);
   bool writeRegister(uint8_t regaddr, uint8_t value);
-  
+
   Adafruit_GenericDevice* getGenericDevice();
-  
+
   // Configuration Register 0 functions
   bool setMux(ads122c04_mux_t mux);
   ads122c04_mux_t getMux();
@@ -156,7 +157,7 @@ class Adafruit_ADS122C04 {
   ads122c04_gain_t getGain();
   bool enablePGA(bool enable);
   bool isPGAEnabled();
-  
+
   // Configuration Register 1 functions
   bool enableTempSensor(bool enable);
   bool isTempSensorEnabled();
@@ -168,7 +169,7 @@ class Adafruit_ADS122C04 {
   bool getTurboMode();
   bool setDataRate(ads122c04_rate_t rate);
   ads122c04_rate_t getDataRate();
-  
+
   // Configuration Register 2 functions
   bool isDataReady();
   bool enableDataCounter(bool enable);
@@ -179,7 +180,7 @@ class Adafruit_ADS122C04 {
   bool isBurnOutCurrentEnabled();
   bool setIDACCurrent(ads122c04_idac_t current);
   ads122c04_idac_t getIDACCurrent();
-  
+
   // Configuration Register 3 functions
   bool setIDAC1Route(ads122c04_idac_route_t route);
   ads122c04_idac_route_t getIDAC1Route();
@@ -189,21 +190,22 @@ class Adafruit_ADS122C04 {
  private:
   static bool generic_read(void* obj, uint8_t* buffer, size_t len);
   static bool generic_write(void* obj, const uint8_t* buffer, size_t len);
-  static bool generic_readreg(void* obj, uint8_t* addr_buf, uint8_t addrsiz, 
+  static bool generic_readreg(void* obj, uint8_t* addr_buf, uint8_t addrsiz,
                               uint8_t* data, uint16_t datalen);
   static bool generic_writereg(void* obj, uint8_t* addr_buf, uint8_t addrsiz,
                                const uint8_t* data, uint16_t datalen);
-  
+
   bool writeCommand(uint8_t cmd);
   void updateCachedConfig();
-  
+
   Adafruit_I2CDevice* i2c_dev; /*!< I2C device */
-  Adafruit_GenericDevice* generic_dev; /*!< Generic device for register access */
-  
+  Adafruit_GenericDevice*
+      generic_dev; /*!< Generic device for register access */
+
   // Cached configuration for voltage calculations
-  float _ref_voltage; /*!< Reference voltage (2.048V internal or external) */
+  float _ref_voltage;  /*!< Reference voltage (2.048V internal or external) */
   uint8_t _gain_value; /*!< PGA gain value (1, 2, 4, 8, 16, 32, 64, 128) */
-  bool _pga_enabled; /*!< PGA enabled status */
+  bool _pga_enabled;   /*!< PGA enabled status */
 };
 
 #endif
