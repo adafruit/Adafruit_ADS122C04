@@ -38,6 +38,7 @@ Adafruit_ADS122C04::Adafruit_ADS122C04() {
   _gain_value = 1;                        // Default gain
   _pga_enabled = false;                   // Default PGA disabled
   _mux_setting = ADS122C04_MUX_AIN0_AIN1; // Default differential
+  _last_data_valid = true;                // Assume valid until proven otherwise
 }
 
 /*!
@@ -110,27 +111,65 @@ bool Adafruit_ADS122C04::startSync() {
 }
 
 /*!
- * @brief Read ADC conversion data
+ * @brief Read ADC conversion data with automatic CRC/data integrity validation
  * @return 24-bit conversion result as signed int32_t, 0xEE000000 if read failed
+ * or validation failed
  */
 int32_t Adafruit_ADS122C04::readData() {
   uint8_t cmd = ADS122C04_CMD_RDATA;
-  uint8_t buffer[3];
+  ads122c04_crc_t crc_mode = getCRCMode();
 
-  if (!i2c_dev->write_then_read(&cmd, 1, buffer, 3)) {
-    return 0xEE000000; // Error sentinel value (impossible for 24-bit ADC)
+  _last_data_valid = false;
+
+  // Determine buffer size based on CRC mode
+  uint8_t buffer_size;
+  switch (crc_mode) {
+    case ADS122C04_CRC_DISABLED:
+      buffer_size = 3; // 3 bytes data only
+      break;
+    case ADS122C04_CRC_INVERTED:
+      buffer_size = 6; // 3 bytes data + 3 bytes inverted
+      break;
+    case ADS122C04_CRC_CRC16:
+      buffer_size = 5; // 3 bytes data + 2 bytes CRC
+      break;
+    default:
+      return 0xEE000000;
   }
 
+  uint8_t buffer[6]; // Maximum possible size
+  if (!i2c_dev->write_then_read(&cmd, 1, buffer, buffer_size)) {
+    return 0xEE000000;
+  }
+
+  // Validate data integrity based on mode
+  if (crc_mode == ADS122C04_CRC_INVERTED) {
+    // Validate inverted data
+    for (int i = 0; i < 3; i++) {
+      if (buffer[i] != (uint8_t)(~buffer[i + 3])) {
+        return 0xEE000000; // Validation failed
+      }
+    }
+  } else if (crc_mode == ADS122C04_CRC_CRC16) {
+    // Validate CRC16
+    uint16_t received_crc = (buffer[3] << 8) | buffer[4];
+    uint16_t calculated_crc = calculateCRC16(buffer, 3);
+    if (received_crc != calculated_crc) {
+      return 0xEE000000; // CRC validation failed
+    }
+  }
+
+  _last_data_valid = true;
+
+  // Extract and convert the 24-bit data (always in first 3 bytes)
   uint32_t raw_result = ((uint32_t)buffer[0] << 16) |
                         ((uint32_t)buffer[1] << 8) | (uint32_t)buffer[2];
 
   // Convert to signed 24-bit value
   int32_t signed_result;
   if (raw_result & 0x800000) {
-    // Negative number - sign extend
     signed_result = (int32_t)(raw_result | 0xFF000000);
   } else {
-    // Positive number
     signed_result = (int32_t)raw_result;
   }
 
@@ -639,6 +678,49 @@ float Adafruit_ADS122C04::convertToTemperature(int32_t raw_data) {
   float temperature = (float)temp_code * 0.03125f;
 
   return temperature;
+}
+
+/*!
+ * @brief Calculate CRC16-CCITT for data integrity validation
+ * @param data Pointer to data bytes
+ * @param length Number of bytes to calculate CRC for
+ * @return 16-bit CRC value
+ */
+uint16_t Adafruit_ADS122C04::calculateCRC16(const uint8_t* data,
+                                            size_t length) {
+  uint16_t crc = 0xFFFF;              // Initial value per datasheet
+  const uint16_t polynomial = 0x1021; // CRC-16-CCITT polynomial
+
+  for (size_t i = 0; i < length; i++) {
+    crc ^= (uint16_t)data[i] << 8;
+
+    for (int j = 0; j < 8; j++) {
+      if (crc & 0x8000) {
+        crc = (crc << 1) ^ polynomial;
+      } else {
+        crc <<= 1;
+      }
+    }
+  }
+
+  return crc;
+}
+
+/*!
+ * @brief Get the validation status of the last data read
+ * @return true if last data read passed CRC/integrity validation, false
+ * otherwise
+ */
+bool Adafruit_ADS122C04::getLastDataValid() {
+  return _last_data_valid;
+}
+
+/*!
+ * @brief Validate data integrity (convenience function to check last read)
+ * @return true if last data read was valid
+ */
+bool Adafruit_ADS122C04::validateData() {
+  return _last_data_valid;
 }
 
 /*!

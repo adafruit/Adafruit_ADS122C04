@@ -190,6 +190,11 @@ class Adafruit_ADS122C04 {
   bool setIDAC2Route(ads122c04_idac_route_t route);
   ads122c04_idac_route_t getIDAC2Route();
 
+  // CRC and data validation functions
+  bool validateData();
+  bool getLastDataValid();
+  uint16_t calculateCRC16(const uint8_t* data, size_t length);
+
  private:
   static bool generic_read(void* obj, uint8_t* buffer, size_t len);
   static bool generic_write(void* obj, const uint8_t* buffer, size_t len);
@@ -211,6 +216,9 @@ class Adafruit_ADS122C04 {
   bool _pga_enabled;   /*!< PGA enabled status */
   ads122c04_mux_t
       _mux_setting; /*!< Cached MUX setting for single-ended detection */
+
+  // CRC validation state
+  bool _last_data_valid; /*!< True if last data read passed CRC validation */
 };
 
 #endif
