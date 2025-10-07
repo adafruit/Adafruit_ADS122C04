@@ -39,6 +39,7 @@ Adafruit_ADS122C04::Adafruit_ADS122C04() {
   _pga_enabled = false;                   // Default PGA disabled
   _mux_setting = ADS122C04_MUX_AIN0_AIN1; // Default differential
   _last_data_valid = true;                // Assume valid until proven otherwise
+  _crc_mode = ADS122C04_CRC_DISABLED;     // Default CRC disabled
 }
 
 /*!
@@ -117,13 +118,12 @@ bool Adafruit_ADS122C04::startSync() {
  */
 int32_t Adafruit_ADS122C04::readData() {
   uint8_t cmd = ADS122C04_CMD_RDATA;
-  ads122c04_crc_t crc_mode = getCRCMode();
-
+  
   _last_data_valid = false;
 
-  // Determine buffer size based on CRC mode
+  // Determine buffer size based on cached CRC mode
   uint8_t buffer_size;
-  switch (crc_mode) {
+  switch (_crc_mode) {
     case ADS122C04_CRC_DISABLED:
       buffer_size = 3; // 3 bytes data only
       break;
@@ -142,15 +142,15 @@ int32_t Adafruit_ADS122C04::readData() {
     return 0xEE000000;
   }
 
-  // Validate data integrity based on mode
-  if (crc_mode == ADS122C04_CRC_INVERTED) {
+  // Validate data integrity based on cached mode
+  if (_crc_mode == ADS122C04_CRC_INVERTED) {
     // Validate inverted data
     for (int i = 0; i < 3; i++) {
       if (buffer[i] != (uint8_t)(~buffer[i + 3])) {
         return 0xEE000000; // Validation failed
       }
     }
-  } else if (crc_mode == ADS122C04_CRC_CRC16) {
+  } else if (_crc_mode == ADS122C04_CRC_CRC16) {
     // Validate CRC16
     uint16_t received_crc = (buffer[3] << 8) | buffer[4];
     uint16_t calculated_crc = calculateCRC16(buffer, 3);
@@ -363,7 +363,11 @@ bool Adafruit_ADS122C04::isDataCounterEnabled() {
 bool Adafruit_ADS122C04::setCRCMode(ads122c04_crc_t crc) {
   Adafruit_BusIO_Register config2(generic_dev, ADS122C04_REG_CONFIG2);
   Adafruit_BusIO_RegisterBits crc_bits(&config2, 2, 4);
-  return crc_bits.write((uint8_t)crc);
+  bool success = crc_bits.write((uint8_t)crc);
+  if (success) {
+    _crc_mode = crc; // Update cache
+  }
+  return success;
 }
 
 /*!
@@ -764,4 +768,7 @@ void Adafruit_ADS122C04::updateCachedConfig() {
 
   // Read current MUX setting
   _mux_setting = getMux();
+  
+  // Read current CRC mode
+  _crc_mode = getCRCMode();
 }

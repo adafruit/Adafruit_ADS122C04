@@ -219,6 +219,7 @@ class Adafruit_ADS122C04 {
 
   // CRC validation state
   bool _last_data_valid; /*!< True if last data read passed CRC validation */
+  ads122c04_crc_t _crc_mode; /*!< Cached CRC mode to avoid I2C reads */
 };
 
 #endif
