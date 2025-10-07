@@ -611,6 +611,37 @@ void Adafruit_ADS122C04::setReferenceVoltage(float ref_voltage) {
 }
 
 /*!
+ * @brief Read temperature using internal temperature sensor
+ * @return Temperature in degrees Celsius, or NaN on error
+ */
+float Adafruit_ADS122C04::readTemperature() {
+  int32_t raw_data = readData();
+  return convertToTemperature(raw_data);
+}
+
+/*!
+ * @brief Convert raw ADC data to temperature when in temperature sensor mode
+ * @param raw_data Raw 24-bit ADC data (signed)
+ * @return Temperature in degrees Celsius, or NaN on error
+ */
+float Adafruit_ADS122C04::convertToTemperature(int32_t raw_data) {
+  // Check for communication error
+  if (raw_data == 0xEE000000) {
+    return NAN; // Return NaN on communication failure
+  }
+
+  // Temperature data is 14-bit effective result, left-justified in 24-bit
+  // result Extract the 14 MSBs by right-shifting by 10 bits (24 - 14 = 10)
+  int16_t temp_code = (int16_t)(raw_data >> 10);
+
+  // Convert to temperature using the formula from datasheet:
+  // One 14-bit LSB equals 0.03125°C
+  float temperature = (float)temp_code * 0.03125f;
+
+  return temperature;
+}
+
+/*!
  * @brief Update cached configuration for voltage calculations
  */
 void Adafruit_ADS122C04::updateCachedConfig() {
