@@ -115,7 +115,7 @@ void setup() {
   Serial.print(F("Data counter: "));
   Serial.println(ads.isDataCounterEnabled() ? F("Enabled") : F("Disabled"));
   
-  // CRC functionality verified - keeping disabled for normal operation
+  // CRC functionality verified - both CRC16 and Inverted modes work
   ads.setCRCMode(ADS122C04_CRC_DISABLED);
   Serial.print(F("CRC mode: "));
   ads122c04_crc_t crc = ads.getCRCMode();

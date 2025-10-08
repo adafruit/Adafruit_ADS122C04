@@ -118,7 +118,7 @@ bool Adafruit_ADS122C04::startSync() {
  */
 int32_t Adafruit_ADS122C04::readData() {
   uint8_t cmd = ADS122C04_CMD_RDATA;
-  
+
   _last_data_valid = false;
 
   // Determine buffer size based on cached CRC mode
@@ -142,7 +142,8 @@ int32_t Adafruit_ADS122C04::readData() {
     return 0xEE000000;
   }
 
-  // Validate data integrity, note that data is not CRC inverted even if its selected
+  // Validate data integrity, note that data is not CRC inverted even if its
+  // selected
   if (_crc_mode == ADS122C04_CRC_CRC16) {
     // Validate CRC16
     uint16_t received_crc = (buffer[3] << 8) | buffer[4];
@@ -155,10 +156,10 @@ int32_t Adafruit_ADS122C04::readData() {
     if ((buffer[0] != (uint8_t)(~buffer[3])) ||
         (buffer[1] != (uint8_t)(~buffer[4])) ||
         (buffer[2] != (uint8_t)(~buffer[5]))) {
-      return false;
+      return 0xEE000000; // CRC validation failed
     }
   }
-  
+
   _last_data_valid = true;
 
   // Extract and convert the 24-bit data (always in first 3 bytes)
@@ -544,25 +545,24 @@ bool Adafruit_ADS122C04::generic_readreg(void* obj, uint8_t* addr_buf,
   Adafruit_ADS122C04* dev = (Adafruit_ADS122C04*)obj;
   uint8_t cmd = ADS122C04_CMD_RREG | ((addr_buf[0] & 0x03) << 2);
 
-
   // add a read of one or two bytes if CRC is active
-  if (dev->_crc_mode == ADS122C04_CRC_CRC16) { 
-    datalen += 2; 
+  if (dev->_crc_mode == ADS122C04_CRC_CRC16) {
+    datalen += 2;
   }
-  if (dev->_crc_mode == ADS122C04_CRC_INVERTED) { 
-    datalen += 1; 
+  if (dev->_crc_mode == ADS122C04_CRC_INVERTED) {
+    datalen += 1;
   }
 
   uint8_t totaldata[datalen];
 
-  if (! dev->i2c_dev->write_then_read(&cmd, 1, totaldata, datalen)) {
+  if (!dev->i2c_dev->write_then_read(&cmd, 1, totaldata, datalen)) {
     return false;
   }
-  
+
   if (dev->_crc_mode == ADS122C04_CRC_CRC16) {
     uint16_t calced = dev->calculateCRC16(totaldata, 1);
     uint16_t thecrc = (totaldata[1] << 8) | totaldata[2];
-    if (calced != thecrc) 
+    if (calced != thecrc)
       return false;
   }
   if (dev->_crc_mode == ADS122C04_CRC_INVERTED) {
@@ -771,7 +771,7 @@ void Adafruit_ADS122C04::updateCachedConfig() {
 
   // Read current MUX setting
   _mux_setting = getMux();
-  
+
   // Read current CRC mode
   _crc_mode = getCRCMode();
 }
