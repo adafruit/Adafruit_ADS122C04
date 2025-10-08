@@ -148,8 +148,6 @@ class Adafruit_ADS122C04 {
   float readTemperature();
   float convertToTemperature(int32_t raw_data);
   void setReferenceVoltage(float ref_voltage);
-  bool readRegister(uint8_t regaddr, uint8_t* value);
-  bool writeRegister(uint8_t regaddr, uint8_t value);
 
   Adafruit_GenericDevice* getGenericDevice();
 
