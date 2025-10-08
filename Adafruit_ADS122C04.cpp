@@ -128,6 +128,8 @@ int32_t Adafruit_ADS122C04::readData() {
       buffer_size = 3; // 3 bytes data only
       break;
     case ADS122C04_CRC_INVERTED:
+      buffer_size = 6; // 3 bytes data + 3 inverted
+      break;
     case ADS122C04_CRC_CRC16:
       buffer_size = 5; // 3 bytes data + 2 bytes CRC
       break;
@@ -141,7 +143,7 @@ int32_t Adafruit_ADS122C04::readData() {
   }
 
   // Validate data integrity, note that data is not CRC inverted even if its selected
-  if ((_crc_mode == ADS122C04_CRC_CRC16) || (_crc_mode == ADS122C04_CRC_INVERTED)) {
+  if (_crc_mode == ADS122C04_CRC_CRC16) {
     // Validate CRC16
     uint16_t received_crc = (buffer[3] << 8) | buffer[4];
     uint16_t calculated_crc = calculateCRC16(buffer, 3);
@@ -149,7 +151,14 @@ int32_t Adafruit_ADS122C04::readData() {
       return 0xEE000000; // CRC validation failed
     }
   }
-
+  if (_crc_mode == ADS122C04_CRC_INVERTED) {
+    if ((buffer[0] != (uint8_t)(~buffer[3])) ||
+        (buffer[1] != (uint8_t)(~buffer[4])) ||
+        (buffer[2] != (uint8_t)(~buffer[5]))) {
+      return false;
+    }
+  }
+  
   _last_data_valid = true;
 
   // Extract and convert the 24-bit data (always in first 3 bytes)
@@ -510,6 +519,7 @@ bool Adafruit_ADS122C04::isPGAEnabled() {
 bool Adafruit_ADS122C04::generic_read(void* obj, uint8_t* buffer, size_t len) {
   Adafruit_ADS122C04* dev = (Adafruit_ADS122C04*)obj;
   uint8_t cmd = ADS122C04_CMD_RDATA;
+  Serial.println("generic");
   return dev->i2c_dev->write_then_read(&cmd, 1, buffer, len);
 }
 
@@ -556,8 +566,9 @@ bool Adafruit_ADS122C04::generic_readreg(void* obj, uint8_t* addr_buf,
       return false;
   }
   if (dev->_crc_mode == ADS122C04_CRC_INVERTED) {
-    if (totaldata[0] != ~totaldata[1]) 
+    if (totaldata[0] != (uint8_t)(~totaldata[1])) {
       return false;
+    }
   }
   data[0] = totaldata[0];
   return true;
