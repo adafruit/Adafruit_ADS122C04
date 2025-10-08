@@ -34,12 +34,12 @@
 #define ADS122C04_REG_CONFIG3 0x03 /*!< Configuration register 3 */
 
 /*! Command bytes */
-#define ADS122C04_CMD_RESET 0x06      /*!< Reset command */
-#define ADS122C04_CMD_POWERDOWN 0x02  /*!< Power-down command */
-#define ADS122C04_CMD_STARTSYNC 0x08  /*!< Start/sync command */
-#define ADS122C04_CMD_RDATA 0x10      /*!< Read data command */
-#define ADS122C04_CMD_RREG 0x20       /*!< Read register command */
-#define ADS122C04_CMD_WREG 0x40       /*!< Write register command */
+#define ADS122C04_CMD_RESET 0x06     /*!< Reset command */
+#define ADS122C04_CMD_POWERDOWN 0x02 /*!< Power-down command */
+#define ADS122C04_CMD_STARTSYNC 0x08 /*!< Start/sync command */
+#define ADS122C04_CMD_RDATA 0x10     /*!< Read data command */
+#define ADS122C04_CMD_RREG 0x20      /*!< Read register command */
+#define ADS122C04_CMD_WREG 0x40      /*!< Write register command */
 
 /*! Voltage reference selection */
 typedef enum {
