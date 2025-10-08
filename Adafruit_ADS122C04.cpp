@@ -520,7 +520,6 @@ bool Adafruit_ADS122C04::isPGAEnabled() {
 bool Adafruit_ADS122C04::generic_read(void* obj, uint8_t* buffer, size_t len) {
   Adafruit_ADS122C04* dev = (Adafruit_ADS122C04*)obj;
   uint8_t cmd = ADS122C04_CMD_RDATA;
-  Serial.println("generic");
   return dev->i2c_dev->write_then_read(&cmd, 1, buffer, len);
 }
 
