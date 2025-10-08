@@ -128,8 +128,6 @@ int32_t Adafruit_ADS122C04::readData() {
       buffer_size = 3; // 3 bytes data only
       break;
     case ADS122C04_CRC_INVERTED:
-      buffer_size = 6; // 3 bytes data + 3 bytes inverted
-      break;
     case ADS122C04_CRC_CRC16:
       buffer_size = 5; // 3 bytes data + 2 bytes CRC
       break;
@@ -142,15 +140,8 @@ int32_t Adafruit_ADS122C04::readData() {
     return 0xEE000000;
   }
 
-  // Validate data integrity based on cached mode
-  if (_crc_mode == ADS122C04_CRC_INVERTED) {
-    // Validate inverted data
-    for (int i = 0; i < 3; i++) {
-      if (buffer[i] != (uint8_t)(~buffer[i + 3])) {
-        return 0xEE000000; // Validation failed
-      }
-    }
-  } else if (_crc_mode == ADS122C04_CRC_CRC16) {
+  // Validate data integrity, note that data is not CRC inverted even if its selected
+  if ((_crc_mode == ADS122C04_CRC_CRC16) || (_crc_mode == ADS122C04_CRC_INVERTED)) {
     // Validate CRC16
     uint16_t received_crc = (buffer[3] << 8) | buffer[4];
     uint16_t calculated_crc = calculateCRC16(buffer, 3);
@@ -174,32 +165,6 @@ int32_t Adafruit_ADS122C04::readData() {
   }
 
   return signed_result;
-}
-
-/*!
- * @brief Read a register value
- * @param regaddr Register address to read (0x00-0x03)
- * @param value Pointer to store the register value
- * @return true if read successful, false otherwise
- */
-bool Adafruit_ADS122C04::readRegister(uint8_t regaddr, uint8_t* value) {
-  uint8_t cmd = ADS122C04_CMD_RREG | ((regaddr & 0x03) << 2);
-
-  return i2c_dev->write_then_read(&cmd, 1, value, 1);
-}
-
-/*!
- * @brief Write a value to a register
- * @param regaddr Register address to write (0x00-0x03)
- * @param value Value to write to the register
- * @return true if write successful, false otherwise
- */
-bool Adafruit_ADS122C04::writeRegister(uint8_t regaddr, uint8_t value) {
-  uint8_t buffer[2];
-  buffer[0] = ADS122C04_CMD_WREG | ((regaddr & 0x03) << 2);
-  buffer[1] = value;
-
-  return i2c_dev->write(buffer, 2);
 }
 
 /*!
@@ -568,7 +533,34 @@ bool Adafruit_ADS122C04::generic_readreg(void* obj, uint8_t* addr_buf,
 
   Adafruit_ADS122C04* dev = (Adafruit_ADS122C04*)obj;
   uint8_t cmd = ADS122C04_CMD_RREG | ((addr_buf[0] & 0x03) << 2);
-  return dev->i2c_dev->write_then_read(&cmd, 1, data, 1);
+
+
+  // add a read of one or two bytes if CRC is active
+  if (dev->_crc_mode == ADS122C04_CRC_CRC16) { 
+    datalen += 2; 
+  }
+  if (dev->_crc_mode == ADS122C04_CRC_INVERTED) { 
+    datalen += 1; 
+  }
+
+  uint8_t totaldata[datalen];
+
+  if (! dev->i2c_dev->write_then_read(&cmd, 1, totaldata, datalen)) {
+    return false;
+  }
+  
+  if (dev->_crc_mode == ADS122C04_CRC_CRC16) {
+    uint16_t calced = dev->calculateCRC16(totaldata, 1);
+    uint16_t thecrc = (totaldata[1] << 8) | totaldata[2];
+    if (calced != thecrc) 
+      return false;
+  }
+  if (dev->_crc_mode == ADS122C04_CRC_INVERTED) {
+    if (totaldata[0] != ~totaldata[1]) 
+      return false;
+  }
+  data[0] = totaldata[0];
+  return true;
 }
 
 /*!
