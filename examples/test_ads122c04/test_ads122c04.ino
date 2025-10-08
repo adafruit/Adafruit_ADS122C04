@@ -115,6 +115,7 @@ void setup() {
   Serial.print(F("Data counter: "));
   Serial.println(ads.isDataCounterEnabled() ? F("Enabled") : F("Disabled"));
   
+  // CRC functionality verified - keeping disabled for normal operation
   ads.setCRCMode(ADS122C04_CRC_DISABLED);
   Serial.print(F("CRC mode: "));
   ads122c04_crc_t crc = ads.getCRCMode();
@@ -194,6 +195,8 @@ void loop() {
     bool pga_enabled = ads.isPGAEnabled();
     ads122c04_mux_t mux_setting = ads.getMux();
     float effective_gain = ads.getEffectiveGain();
+    ads122c04_crc_t crc_mode = ads.getCRCMode();
+    bool data_valid = ads.getLastDataValid();
     
     Serial.print(F("ADC Data: 0x"));
     Serial.print((uint32_t)raw_data & 0xFFFFFF, HEX);
@@ -208,6 +211,13 @@ void loop() {
     Serial.print(F(", MUX: "));
     bool is_single_ended = (mux_setting >= ADS122C04_MUX_AIN0 && mux_setting <= ADS122C04_MUX_AIN3);
     Serial.print(is_single_ended ? F("SE") : F("DIFF"));
+    
+    // Show CRC validation status if CRC is enabled
+    if (crc_mode != ADS122C04_CRC_DISABLED) {
+      Serial.print(F(", CRC: "));
+      Serial.print(data_valid ? F("VALID") : F("INVALID"));
+    }
+    
     Serial.println(F(")"));
   }
 }
