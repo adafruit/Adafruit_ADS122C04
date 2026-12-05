@@ -15,6 +15,9 @@
 
 Adafruit_ADS122C04 ads;
 
+// Number of samples collected per test
+const int SAMPLES = 200;
+
 // Test configuration
 ads122c04_rate_t test_rates[] = {
   ADS122C04_RATE_20SPS,
@@ -38,18 +41,14 @@ const char* rate_names[] = {
 
 int current_test = 0;
 bool turbo_mode = false;
-unsigned long test_start_time = 0;
-unsigned long last_reading_time = 0;
+unsigned long t_first = 0;       // micros() at first sample of the test
+unsigned long t_last = 0;        // micros() at most recent sample
+unsigned long max_interval = 0;  // longest gap between samples, in us
 int reading_count = 0;
-float total_sps = 0;
-int sps_measurements = 0;
 
 void setup() {
   Serial.begin(115200);
   while (!Serial) delay(10);
-  
-  // Speed up I2C to 400kHz
-  Wire.setClock(400000);
   
   Serial.println(F("ADS122C04 SPS Performance Test"));
   Serial.println(F("Testing all data rates with continuous mode"));
@@ -61,6 +60,9 @@ void setup() {
   
   Serial.println(F("ADS122C04 initialized successfully!"));
   
+  // Speed up I2C to 400Kbit/s
+  Wire.setClock(400000); 
+
   // Configure for optimal performance
   ads.setMux(ADS122C04_MUX_AIN0);
   ads.setGain(ADS122C04_GAIN_1);
@@ -94,13 +96,12 @@ void startNextTest() {
       while(1) delay(1000);
     }
   }
-  
-  // Reset counters
+
+  // Reset counters. Timing starts at the first sample, not here, so
+  // the setup below is excluded from the measurement.
   reading_count = 0;
-  total_sps = 0;
-  sps_measurements = 0;
-  test_start_time = millis();
-  
+  max_interval = 0;
+
   // Configure for this test
   ads.setTurboMode(turbo_mode);
   ads.setDataRate(test_rates[current_test]);
@@ -110,42 +111,39 @@ void startNextTest() {
   if (turbo_mode) {
     Serial.print(F(" + Turbo"));
   }
-  Serial.println(F(" - collecting 50 samples..."));
-  
+  Serial.print(F(" - collecting "));
+  Serial.print(SAMPLES);
+  Serial.println(F(" samples..."));
+
   // Start continuous conversion
   ads.startSync();
 }
 
 void loop() {
   if (ads.isDataReady()) {
-    unsigned long current_time = millis();
+    unsigned long now = micros();
     uint32_t data = ads.readData();
-    
-    reading_count++;
-    
-    if (reading_count > 1) {
-      unsigned long interval = current_time - last_reading_time;
-      if (interval > 0) {  // Avoid division by zero
-        float sps = 1000.0 / interval;
-        total_sps += sps;
-        sps_measurements++;
-      }
+
+    if (reading_count == 0) {
+      t_first = now;  // clock starts at the first sample
+    } else {
+      unsigned long interval = now - t_last;
+      if (interval > max_interval) max_interval = interval;
     }
-    
-    last_reading_time = current_time;
-    
-    // After 50 readings, calculate average and move to next test
-    if (reading_count >= 50) {
-      unsigned long total_time = current_time - test_start_time;
-      float avg_sps_from_intervals = total_sps / sps_measurements;
-      float avg_sps_from_total_time = (reading_count - 1) * 1000.0 / total_time;
-      
-      Serial.print(F("  Average SPS (interval): "));
-      Serial.print(avg_sps_from_intervals, 1);
-      Serial.print(F(" | Average SPS (total time): "));
-      Serial.print(avg_sps_from_total_time, 1);
-      Serial.print(F(" | Expected: "));
-      
+    t_last = now;
+    reading_count++;
+
+    // After SAMPLES readings, calculate the rate and move to next test
+    if (reading_count >= SAMPLES) {
+      // N samples span N-1 intervals, measured first sample to last
+      float sps = (reading_count - 1) * 1e6 / (float)(t_last - t_first);
+
+      Serial.print(F("  Measured SPS: "));
+      Serial.print(sps, 1);
+      Serial.print(F(" | Max interval: "));
+      Serial.print(max_interval);
+      Serial.print(F(" us | Expected: "));
+
       // Calculate expected rate
       int base_rate;
       switch(test_rates[current_test]) {
