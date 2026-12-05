@@ -48,9 +48,6 @@ void setup() {
   Serial.begin(115200);
   while (!Serial) delay(10);
   
-  // Speed up I2C to 400kHz
-  Wire.setClock(400000);
-  
   Serial.println(F("ADS122C04 SPS Performance Test"));
   Serial.println(F("Testing all data rates with continuous mode"));
 
@@ -61,6 +58,12 @@ void setup() {
   
   Serial.println(F("ADS122C04 initialized successfully!"));
   
+  // Speed up I2C to 400Kbit/s
+  Wire.setClock(400000);
+  Serial.print(F("I2C clock: "));
+  Serial.print(Wire.getClock());
+  Serial.println(F(" Hz"));
+
   // Configure for optimal performance
   ads.setMux(ADS122C04_MUX_AIN0);
   ads.setGain(ADS122C04_GAIN_1);
