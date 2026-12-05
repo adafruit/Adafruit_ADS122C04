@@ -61,10 +61,7 @@ void setup() {
   Serial.println(F("ADS122C04 initialized successfully!"));
   
   // Speed up I2C to 400Kbit/s
-  Wire.setClock(400000);
-  Serial.print(F("I2C clock: "));
-  Serial.print(Wire.getClock());
-  Serial.println(F(" Hz"));
+  Wire.setClock(400000); 
 
   // Configure for optimal performance
   ads.setMux(ADS122C04_MUX_AIN0);
