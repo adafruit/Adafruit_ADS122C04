@@ -4,7 +4,7 @@ Arduino library for the ADS122C04 24-bit ADC
 
 This is a library for the Adafruit ADS122C04 Breakout
 
-  * https://www.adafruit.com/product/4682
+  * https://www.adafruit.com/product/6432
 
 These displays use I2C to communicate, 2 pins are required to interface.
 
